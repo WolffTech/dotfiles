@@ -41,6 +41,7 @@ if not task_text:
     raise SystemExit("Set current task failed: task text cannot be empty")
 
 state = {
+    "status": "active",
     "taskText": task_text,
     "url": "",
     "capturedAt": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),

@@ -1,97 +1,191 @@
-import {
-  formatTaskText,
-  formatUrlText,
-  getSafeUrl,
-  parseState,
-} from './CurrentTask.helpers.mjs';
+import { describeIdle, describeTask, idleTime, parseState, timeOnTask } from './CurrentTask.helpers.mjs';
 
-const stateFilePath = "$HOME/Library/Application Support/Übersicht/current-task.json";
+const stateFilePath = "$HOME/Library/Application Support/Übersicht/current-task.json";
 
 export const command = `if [ -f "${stateFilePath}" ]; then cat "${stateFilePath}"; fi`;
 
 export const refreshFrequency = 5000;
 
 const openUrl = (url) => {
-  const safeUrl = getSafeUrl(url);
-
-  if (!safeUrl) {
-    return;
-  }
-
-  window.open(safeUrl, '_blank', 'noopener,noreferrer');
+  window.open(url, '_blank', 'noopener,noreferrer');
 };
 
-export const render = ({ output }) => {
-  const { taskText, url } = parseState(output);
-  const safeUrl = getSafeUrl(url);
-  const displayTaskText = formatTaskText(taskText);
-  const displayUrlText = formatUrlText(safeUrl);
-  const hasDetailsLine = Boolean(safeUrl && displayUrlText);
-
-  if (!displayTaskText) {
+const TimeTile = ({ time }) => {
+  if (!time) {
     return null;
   }
 
   return (
-    <div style={{ textAlign: 'center', paddingBottom: hasDetailsLine ? '0' : '12px' }}>
-      <style>{`
-         .current-task {
-           font-family: 'Realtime Semibold', sans-serif;
-           font-size: 18px;
-           color: #fff;
-           font-weight: bold;
-           text-align: center;
-           text-shadow:
-             0 1px 2px rgba(0, 0, 0, 0.9),
-             0 0 8px rgba(0, 0, 0, 0.62);
-         }
-
-         .task-details {
-           font-family: 'Realtime Light', sans-serif;
-           font-size: 18px;
-           color: #fff;
-           text-align: center;
-           text-shadow:
-             0 1px 2px rgba(0, 0, 0, 0.9),
-             0 0 8px rgba(0, 0, 0, 0.62);
-         }
-
-        .task-link {
-          cursor: pointer;
-          user-select: none;
-        }
-
-         .task-small {
-           font-family: 'Realtime Light', sans-serif;
-           font-size: 11px;
-           color: #fff;
-           text-align: center;
-           margin-top: 2px;
-           text-shadow:
-             0 1px 2px rgba(0, 0, 0, 0.9),
-             0 0 8px rgba(0, 0, 0, 0.62);
-         }
-      `}</style>
-
-      <p style={{ margin: '2px 2px' }}>
-        <span className="current-task">Current Task: </span>
-        <span className="task-details">{displayTaskText}</span>
-      </p>
-
-      {hasDetailsLine && (
-        <p className="task-small task-link" onClick={() => openUrl(safeUrl)}>
-          {displayUrlText}
-        </p>
-      )}
+    <div className={['tile', 'time', time.isStale ? 'stale' : ''].join(' ')}>
+      <b>{time.text}</b>
+      <i />
     </div>
   );
 };
 
+const Card = ({ view: { tile, title, label, detail }, time, url = '', isIdle = false }) => {
+  const isLink = Boolean(url);
+
+  return (
+    <div
+      className={['card', isLink ? 'link' : '', isIdle ? 'idle' : ''].join(' ')}
+      onClick={isLink ? () => openUrl(url) : undefined}
+    >
+      <div className={`tile kind ${tile.tone}`}>
+        <b>{tile.text}</b>
+        <i />
+      </div>
+      <div className="focus">
+        <span className="title">{title}</span>
+        <span className="detail">
+          <em className={label.tone}>{label.text}</em>
+          {detail && ` · ${detail}`}
+        </span>
+      </div>
+      <TimeTile time={time} />
+    </div>
+  );
+};
+
+export const render = ({ output }) => {
+  const state = parseState(output);
+  const now = Date.now();
+
+  if (state.kind !== 'active') {
+    return <Card view={describeIdle(state)} time={idleTime(state, now)} isIdle />;
+  }
+
+  const { task } = state;
+  return <Card view={describeTask(task)} time={timeOnTask(task.capturedAt, now)} url={task.url} />;
+};
+
 export const className = `
-  bottom: 0;
   left: 50%;
+  bottom: 8px;
   transform: translateX(-50%);
+  font-family: 'JetBrainsMono NF', 'JetBrainsMono Nerd Font', monospace;
   color: #fff;
-  font-family: 'Realtime';
-  font-size: 15px;
+
+  --need: #ffb547;
+  --run: #5ab0ff;
+  --ready: #5fd38d;
+  --change: #b48cff;
+  --problem: #ff7a90;
+  --neutral: rgba(255, 255, 255, 0.5);
+
+  .card {
+    display: flex;
+    height: 40px;
+    width: max-content;
+    min-width: 320px;
+    max-width: min(900px, calc(100vw - 940px));
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(14, 16, 24, 0.62);
+    box-shadow: 0 10px 24px 2px #0005, inset 0 0 0 1px #ffffff14;
+  }
+
+  .card.link {
+    cursor: pointer;
+  }
+
+  .tile {
+    width: 44px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    line-height: 1;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tile b {
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+
+  .tile i {
+    width: 14px;
+    height: 2px;
+    border-radius: 2px;
+  }
+
+  .tile.kind {
+    border-right: 1px solid #ffffff14;
+  }
+
+  .tile.incident { color: #ffd79a; }
+  .tile.incident i { background: var(--need); }
+  .tile.request { color: #cfe6ff; }
+  .tile.request i { background: var(--run); }
+  .tile.change { color: #e3d4ff; }
+  .tile.change i { background: var(--change); }
+  .tile.problem { color: #ffc9d2; }
+  .tile.problem i { background: var(--problem); }
+  .tile.pull { color: #c9f2d8; }
+  .tile.pull i { background: var(--ready); }
+  .tile.issue { color: rgba(255, 255, 255, 0.85); }
+  .tile.issue i { background: rgba(255, 255, 255, 0.4); }
+  .tile.none { color: rgba(255, 255, 255, 0.35); }
+  .tile.none i { background: rgba(255, 255, 255, 0.2); }
+
+  .tile.time {
+    border-left: 1px solid #ffffff14;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .tile.time b {
+    font-size: 11px;
+  }
+
+  .tile.time i { background: rgba(255, 255, 255, 0.4); }
+  .tile.time.stale { color: #ffd79a; }
+  .tile.time.stale i { background: var(--need); }
+
+  .focus {
+    flex: 1;
+    min-width: 0;
+    padding: 0 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    line-height: 1.25;
+  }
+
+  .title,
+  .detail {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+  }
+
+  .title {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .idle .title {
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  .detail {
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  .detail em {
+    font-style: normal;
+  }
+
+  .detail em.incident { color: var(--need); }
+  .detail em.request { color: var(--run); }
+  .detail em.change { color: var(--change); }
+  .detail em.problem { color: var(--problem); }
+  .detail em.pull { color: var(--ready); }
+  .detail em.issue,
+  .detail em.none { color: var(--neutral); }
 `;

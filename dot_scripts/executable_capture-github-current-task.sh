@@ -130,6 +130,7 @@ if not task_title.endswith(task_number):
     task_title = f"{task_title} {task_number}"
 
 state = {
+    "status": "active",
     "taskText": task_title,
     "url": url,
     "capturedAt": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),

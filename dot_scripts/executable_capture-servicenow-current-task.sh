@@ -222,6 +222,7 @@ if not short_description:
 
 task_text = f"{ticket_number.upper()} {short_description}"
 state = {
+    "status": "active",
     "taskText": task_text,
     "url": url,
     "capturedAt": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),

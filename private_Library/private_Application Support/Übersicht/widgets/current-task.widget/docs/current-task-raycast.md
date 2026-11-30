@@ -43,7 +43,7 @@ Suggested metadata:
 2. Run the Raycast command.
 3. A macOS notification confirms success or failure.
 4. The widget refreshes and shows the latest captured task.
-5. Running the clear command resets the widget to `Current Task: General Work and Meetings` with no second line.
+5. Running the clear command marks the task as cleared and the widget hides until the next capture.
 
 ## Permissions
 
