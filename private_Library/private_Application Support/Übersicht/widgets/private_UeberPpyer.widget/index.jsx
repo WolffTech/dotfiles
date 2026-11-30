@@ -10,245 +10,27 @@
    Install it via brew.
  */
 
-import { styled, run } from "uebersicht";
-import getColors from './lib/getColors.js';
+import { run } from "uebersicht";
+import ColorThief from "./lib/color-thief.mjs";
+import {
+  deriveTheme,
+  describeSong,
+  formatPlaybackTime,
+  progressPercent,
+  sourceName,
+} from "./NowPlaying.helpers.mjs";
 
 export const refreshFrequency = 1000;
 
 const options = {
-  verticalPosition: "bottom",
-  horizontalPosition: "right",
-  alwaysShow: 0,
   adaptiveColors: true,
-  minContrast: 2.6,
-  dualProgressBar: false,
   cacheMaxDays: 15,
 };
 
-export const className = `
-  pointer-events: none;
-  position: absolute;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  right: 0;
-  font-family: "JetBrainsMono Nerd Font", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
-  color: white;
-  * {
-    box-sizing: border-box;
-    padding: 0;
-    border: 0;
-    margin: 0;
-  }
-`;
+const DEFAULT_ART = "UeberPpyer.widget/default.png";
+const colorThief = new ColorThief();
 
-const wrapperPos = ({ horizontal, vertical }) => {
-  if (horizontal === "center" && vertical === "center") {
-    return `
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-    `;
-  }
-  let hPos, vPos;
-  switch (horizontal) {
-    case "left":
-      hPos = `left: 20px;`;
-      break;
-    case "center":
-      hPos = `left: 50%; transform: translateX(-50%);`;
-      break;
-    case "right":
-      hPos = `right: 8px;`;
-      break;
-    default:
-      hPos = horizontal.startsWith("-")
-        ? `right: ${parseInt(horizontal) * -1}px;`
-        : `left: ${horizontal}px;`;
-  }
-  switch (vertical) {
-    case "top":
-      vPos = `top: 20px;`;
-      break;
-    case "center":
-      vPos = `top: 50%; transform: translateY(-50%);`;
-      break;
-    case "bottom":
-      vPos = `bottom: 8px;`;
-      break;
-    default:
-      vPos = vertical.startsWith("-")
-        ? `bottom: ${parseInt(vertical) * -1}px;`
-        : `top: ${vertical}px;`;
-  }
-  return `${hPos} ${vPos}`;
-};
-
-const Wrapper = styled("div")`
-  position: absolute;
-  overflow: hidden;
-  box-shadow: 0 14px 30px 5px #0005;
-  border-radius: 14px;
-  opacity: ${props => (props.show ? 1 : 0)};
-  background: ${props => (props.bg !== undefined ? props.bg : "#00040000")};
-  transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-  ${wrapperPos}
-  &::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    right: 0;
-    z-index: -1;
-  }
-`;
-
-const SmallPlayer = styled("div")`
-  position: relative;
-  display: flex;
-  height: 40px;
-  width: 400px;
-`;
-
-const ArtworkWrapper = styled("div")`
-  position: relative;
-  width: 240px;
-  height: 240px;
-  &.small {
-    width: 80px;
-    height: 80px;
-  }
-  &::before {
-    position: absolute;
-    content: "";
-    top: 0;
-    left: 0;
-    bottom: 0;
-    right: 0;
-    border-radius: 14px;
-    background: #fff1;
-    z-index: -1;
-  }
-  &.mini::before {
-    border-radius: 6px;
-  }
-`;
-
-const Artwork = styled("img")`
-  position: absolute;
-  height: 65%;
-  width: 100%;
-  overflow: hidden;
-  object-fit: cover;
-  border-radius: 0;
-  opacity: ${props => (props.show ? 1 : 0)};
-`;
-
-const Information = styled("div")`
-  position: relative;
-  padding: .5em .75em;
-  line-height: 1.3;
-  border-radius: 14px;
-  > p {
-    text-align: center;
-    white-space: nowrap;
-    overflow: visible;
-    text-overflow: ellipsis;
-  }
-  &.small {
-    flex: 1;
-    width: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    line-height: 1.2;
-  }
-  &.small > p {
-    text-align: left;
-  }
-`;
-
-const Progress = styled("div")`
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: ${props => options.dualProgressBar && props.emptyColor ? (props.emptyColor + "80") : "transparent"};
-  &::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: ${props => props.percent}%;
-    background: ${props => props.progressColor ? props.progressColor : "white"};
-    transition: width .6s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  &.small {
-    top: initial;
-    bottom: 0;
-  }
-  &.mini {
-    position: relative;
-    height: 4px;
-    border-radius: 2px;
-    background: ${props => options.dualProgressBar && props.emptyColor ? (props.emptyColor + "60") : "#0005"};
-    box-shadow: 0 3px 5px -1px #0003;
-    overflow: hidden;
-    margin-top: 10px;
-  }
-`;
-
-const Track = styled("p")`
-  font-weight: bold;
-  font-size: .65em;
-  color: ${props => props.color ? props.color : "inherit"};
-  &::after {
-    content: '';
-    display: inline-block;
-    width: 0;
-  }
-  &.small {
-    font-size: .65em;
-  }
-  &.mini {
-    font-size: 1.2em;
-  }
-`;
-
-const Artist = styled("p")`
-  font-size: .65em;
-  color: ${props => props.color ? props.color : "inherit"};
-  &::after {
-    content: '';
-    display: inline-block;
-    width: 0;
-  }
-  &.small {
-    font-size: .65em;
-  }
-  &.mini {
-    font-size: 1em;
-  }
-`;
-
-const Album = styled("p")`
-  font-size: .6em;
-  color: ${props => props.color ? props.color : "inherit"};
-  opacity: .75;
-  &::after {
-    content: '';
-    display: inline-block;
-    width: 0;
-  }
-  &.small {
-    font-size: .55em;
-  }
-`;
-
-export const init = dispatch => {
+export const init = () => {
   run(
     `mkdir -p UeberPpyer.widget/cache &&\
     find UeberPpyer.widget/cache -mindepth 1 -type f -mtime +${options.cacheMaxDays} -delete`
@@ -258,66 +40,62 @@ export const init = dispatch => {
 export const command = "UeberPpyer.widget/scripts/now-playing-with-youtube-artwork.sh";
 
 export const initialState = {
-  app: "",
   playing: false,
   songChange: false,
-  primaryColor: undefined,
-  secondaryColor: undefined,
-  tercaryColor: undefined,
+  theme: null,
   artwork: {
-    art1: "UeberPpyer.widget/default.png",
-    art2: "UeberPpyer.widget/default.png",
-    alternate: true
+    art1: DEFAULT_ART,
+    art2: DEFAULT_ART,
+    alternate: true,
   },
   song: {
     track: "",
     artist: "",
     album: "",
+    source: "",
     localArtwork: "",
-    onlineArtwork: "",
     duration: 0,
-    elapsed: 0
+    elapsed: 0,
   },
-  updateAvailable: false,
-  updatePending: false,
+};
+
+const swapArtwork = ({ art1, art2, alternate }, src) => ({
+  art1: alternate ? art1 : src,
+  art2: alternate ? src : art2,
+  alternate: !alternate,
+});
+
+const themeFromImage = (img) => {
+  if (!options.adaptiveColors) {
+    return null;
+  }
+
+  try {
+    return deriveTheme(colorThief.getColor(img));
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
 };
 
 export const updateState = ({ type, output, error }, previousState) => {
   switch (type) {
-    case 'UB/COMMAND_RAN':
+    case "UB/COMMAND_RAN":
       return updateSongData(output, error, previousState);
-    case 'GET_ART':
-      if (options.adaptiveColors) {
-        return getColors(output, previousState, options);
-      } else {
-        const { art1, art2, alternate } = previousState.artwork;
-        return {
-          ...previousState,
-          songChange: false,
-          primaryColor: undefined,
-          secondaryColor: undefined,
-          tercaryColor: undefined,
-          artwork: {
-            art1: alternate ? art1 : output.img.src,
-            art2: !alternate ? art2 : output.img.src,
-            alternate: !alternate
-          }
-        }
-      }
-    case 'DEFAULT_ART':
-      const { art1, art2, alternate } = previousState.artwork;
+    case "GET_ART":
       return {
         ...previousState,
         songChange: false,
-        primaryColor: "#00040000",
-        secondaryColor: "#ffffffff",
-        tercaryColor: "#c49fff",
-        artwork: {
-          art1: alternate ? art1 : "UeberPpyer.widget/default.png",
-          art2: !alternate ? art2 : "UeberPpyer.widget/default.png",
-          alternate: !alternate
-        }
-      }
+        theme: themeFromImage(output.img),
+        artwork: swapArtwork(previousState.artwork, output.img.src),
+      };
+    case "DEFAULT_ART":
+      return {
+        ...previousState,
+        songChange: false,
+        theme: null,
+        artwork: swapArtwork(previousState.artwork, DEFAULT_ART),
+      };
     default:
       console.error("Invalid dispatch type?");
       return previousState;
@@ -337,14 +115,18 @@ const updateSongData = (output, error, previousState) => {
     data = JSON.parse(output);
   } catch (error) { }
 
-  if (!data)
-    return previousState;
+  if (!data || !data.title) {
+    return {
+      ...previousState,
+      playing: false,
+      songChange: Boolean(previousState.song.track),
+      song: initialState.song,
+    };
+  }
 
   const playing = data.playing;
   const track = data.title;
-  const artist = data.artist;
   const album = data.album;
-  const duration = data.duration;
   const timeDiff = Date.now() - new Date(data.timestamp).getTime();
   let elapsed = data.elapsedTime;
   if (data.playing) {
@@ -357,9 +139,9 @@ const updateSongData = (output, error, previousState) => {
     localArtwork = data.artworkUrl;
   }
   if (
-    (localArtwork && !previousState?.song.localArtwork) ||
-    track !== previousState?.song.track ||
-    album !== previousState?.song.album
+    (localArtwork && !previousState.song.localArtwork) ||
+    track !== previousState.song.track ||
+    album !== previousState.song.album
   ) {
     return {
       ...previousState,
@@ -367,26 +149,32 @@ const updateSongData = (output, error, previousState) => {
       songChange: true,
       song: {
         track,
-        artist,
+        artist: data.artist,
         album,
+        source: sourceName(data),
         localArtwork,
-        duration,
-        elapsed
-      }
-    };
-  } else {
-    return {
-      ...previousState,
-      playing,
-      song: {
-        ...previousState.song,
-        elapsed
-      }
+        duration: data.duration,
+        elapsed,
+      },
     };
   }
+
+  return {
+    ...previousState,
+    playing,
+    song: {
+      ...previousState.song,
+      elapsed,
+    },
+  };
 };
 
 const prepareArtwork = (dispatch, song) => {
+  if (!song.localArtwork) {
+    Promise.resolve().then(() => dispatch({ type: "DEFAULT_ART" }));
+    return;
+  }
+
   const img = new window.Image();
   img.onload = () => {
     dispatch({ type: "GET_ART", output: { img } });
@@ -394,47 +182,174 @@ const prepareArtwork = (dispatch, song) => {
   img.onerror = () => {
     dispatch({ type: "DEFAULT_ART" });
   };
-  img.crossOrigin = 'anonymous';
+  img.crossOrigin = "anonymous";
   img.src = song.localArtwork;
 };
 
-const ArtworkImage = ({ artwork: { art1, art2, alternate }, wrapperClass }) => (
-  <ArtworkWrapper className={wrapperClass}>
-    <Artwork src={art1} show={alternate} />
-    <Artwork src={art2} show={!alternate} />
-  </ArtworkWrapper>
+const Artwork = ({ artwork: { art1, art2, alternate } }) => (
+  <div className="art">
+    <img src={art1} className={alternate ? "on" : ""} />
+    <img src={art2} className={alternate ? "" : "on"} />
+  </div>
 );
 
-const Small = ({ state }) => {
-  const {
-    song: { track, artist, album, elapsed, duration },
-    secondaryColor,
-    tercaryColor,
-    artwork,
-  } = state;
+const PlaybackTime = ({ elapsed, duration }) => {
+  if (!(duration > 0)) {
+    return null;
+  }
+
   return (
-    <SmallPlayer>
-      <ArtworkImage artwork={artwork} wrapperClass='small' />
-      <Information className="small">
-        <Track color={secondaryColor}>{track}</Track>
-        <Artist color={tercaryColor}>{artist}</Artist>
-        <Album color={tercaryColor}>{album}</Album>
-        <Progress progressColor={secondaryColor} emptyColor={tercaryColor} className="small" percent={duration ? (elapsed / duration) * 100 : 0} />
-      </Information>
-    </SmallPlayer>
+    <span className="time">
+      {`${formatPlaybackTime(elapsed)} / ${formatPlaybackTime(duration)}`}
+    </span>
   );
 };
 
 export const render = (state, dispatch) => {
-  const { horizontalPosition, verticalPosition, alwaysShow } = options;
-  const { app, playing, songChange, primaryColor } = state;
-  const showWidget = playing || (alwaysShow === 1 && app) || alwaysShow === 2;
+  const { playing, songChange, theme, artwork, song } = state;
+
   if (songChange) {
-    prepareArtwork(dispatch, state.song);
+    prepareArtwork(dispatch, song);
   }
+
+  const isIdle = !song.track;
+  const accent = theme ? theme.accent : null;
+  const label = isIdle ? "" : playing ? song.source : "Paused";
+  const detail = isIdle ? "Play something to see it here" : describeSong(song);
+  const cardStyle = theme && playing
+    ? { background: `linear-gradient(90deg, ${theme.tint}, rgba(14, 16, 24, 0.62) 70%)` }
+    : undefined;
+
   return (
-    <Wrapper show={showWidget} bg={primaryColor} horizontal={horizontalPosition} vertical={verticalPosition}>
-      <Small state={state} />
-    </Wrapper>
+    <div className={["card", playing ? "" : "paused"].join(" ")} style={cardStyle}>
+      <Artwork artwork={artwork} />
+      <div className="focus">
+        <span className="title">{isIdle ? "Nothing playing" : song.track}</span>
+        <span className="detail">
+          {label && <em style={playing && accent ? { color: accent } : undefined}>{label}</em>}
+          {label && detail && " · "}
+          {detail}
+        </span>
+        <PlaybackTime elapsed={song.elapsed} duration={song.duration} />
+        <i
+          className="progress"
+          style={{
+            width: `${progressPercent(song.elapsed, song.duration)}%`,
+            background: playing && accent ? accent : undefined,
+          }}
+        />
+      </div>
+    </div>
   );
 };
+
+export const className = `
+  right: 8px;
+  bottom: 8px;
+  pointer-events: none;
+  font-family: 'Realtime', 'JetBrainsMono Nerd Font', -apple-system, sans-serif;
+  color: #fff;
+
+  .card {
+    position: relative;
+    display: flex;
+    height: 40px;
+    width: 400px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(14, 16, 24, 0.62);
+    box-shadow: 0 10px 24px 2px #0005, inset 0 0 0 1px #ffffff14;
+  }
+
+  .art {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    background: #ffffff10;
+    border-right: 1px solid #ffffff14;
+    transition: filter 0.6s;
+  }
+
+  .paused .art {
+    filter: grayscale(0.7) brightness(0.7);
+  }
+
+  .art img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.6s;
+  }
+
+  .art img.on {
+    opacity: 1;
+  }
+
+  .focus {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    padding: 0 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    line-height: 1.25;
+  }
+
+  .title,
+  .detail {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .title {
+    font-size: 12px;
+    padding-right: 84px;
+  }
+
+  .paused .title {
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  .detail {
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  .detail em {
+    font-style: normal;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .paused .detail em {
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  .time {
+    position: absolute;
+    right: 8px;
+    top: 5px;
+    font-size: 9px;
+    color: rgba(255, 255, 255, 0.5);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .progress {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.85);
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .paused .progress {
+    background: rgba(255, 255, 255, 0.3);
+  }
+`;
