@@ -165,7 +165,7 @@ export const className = `
 
   .title {
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
   }
 
   .idle .title {
