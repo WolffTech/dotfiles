@@ -66,10 +66,16 @@ const percent = (value) => `${Math.round(value * 100)}%`;
 export const deriveTheme = (rgb) => {
   const { hue, saturation, lightness } = rgbToHsl(rgb);
   const tintSaturation = percent(Math.min(saturation, 0.6));
-  const tintLightness = percent(clamp(lightness, 0.25, 0.4));
+  const accentSaturation = percent(Math.min(saturation, 0.85));
 
   return {
-    tint: `hsla(${hue}, ${tintSaturation}, ${tintLightness}, 0.55)`,
-    accent: `hsl(${hue}, ${percent(Math.min(saturation, 0.85))}, 75%)`,
+    dark: {
+      tint: `hsla(${hue}, ${tintSaturation}, ${percent(clamp(lightness, 0.25, 0.4))}, 0.55)`,
+      accent: `hsl(${hue}, ${accentSaturation}, 75%)`,
+    },
+    light: {
+      tint: `hsla(${hue}, ${tintSaturation}, ${percent(clamp(lightness, 0.75, 0.85))}, 0.75)`,
+      accent: `hsl(${hue}, ${accentSaturation}, 34%)`,
+    },
   };
 };

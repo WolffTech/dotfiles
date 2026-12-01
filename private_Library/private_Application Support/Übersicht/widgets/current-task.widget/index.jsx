@@ -67,7 +67,17 @@ export const className = `
   bottom: 8px;
   transform: translateX(-50%);
   font-family: 'JetBrainsMono NF', 'JetBrainsMono Nerd Font', monospace;
-  color: #fff;
+
+  --surface: rgba(14, 16, 24, 0.62);
+  --edge: #ffffff14;
+  --shadow: 0 10px 24px 2px #0005;
+  --text: #fff;
+  --strong: rgba(255, 255, 255, 0.85);
+  --dim: rgba(255, 255, 255, 0.7);
+  --muted: rgba(255, 255, 255, 0.6);
+  --ghost: rgba(255, 255, 255, 0.35);
+  --bar: rgba(255, 255, 255, 0.4);
+  --bar-faint: rgba(255, 255, 255, 0.2);
 
   --need: #ffb547;
   --run: #5ab0ff;
@@ -77,6 +87,43 @@ export const className = `
   --issue: #ff5a52;
   --neutral: rgba(255, 255, 255, 0.5);
 
+  --need-ink: #ffd79a;
+  --run-ink: #cfe6ff;
+  --ready-ink: #c9f2d8;
+  --change-ink: #e3d4ff;
+  --problem-ink: #ffc9d2;
+  --issue-ink: #ffbdb8;
+
+  @media (prefers-color-scheme: light) {
+    --surface: rgba(248, 249, 252, 0.74);
+    --edge: rgba(0, 0, 0, 0.08);
+    --shadow: 0 8px 22px 0 rgba(30, 40, 60, 0.16);
+    --text: #16181f;
+    --strong: rgba(22, 24, 31, 0.85);
+    --dim: rgba(22, 24, 31, 0.7);
+    --muted: rgba(22, 24, 31, 0.6);
+    --ghost: rgba(22, 24, 31, 0.35);
+    --bar: rgba(22, 24, 31, 0.35);
+    --bar-faint: rgba(22, 24, 31, 0.18);
+
+    --need: #b26a00;
+    --run: #1f6fd1;
+    --ready: #1d8a4a;
+    --change: #7647d1;
+    --problem: #c7334f;
+    --issue: #d02f27;
+    --neutral: rgba(22, 24, 31, 0.5);
+
+    --need-ink: #8a5200;
+    --run-ink: #1a5aa8;
+    --ready-ink: #17703c;
+    --change-ink: #5f3aa8;
+    --problem-ink: #a3263f;
+    --issue-ink: #a82520;
+  }
+
+  color: var(--text);
+
   .card {
     display: flex;
     height: 40px;
@@ -85,8 +132,8 @@ export const className = `
     max-width: min(900px, calc(100vw - 940px));
     border-radius: 10px;
     overflow: hidden;
-    background: rgba(14, 16, 24, 0.62);
-    box-shadow: 0 10px 24px 2px #0005, inset 0 0 0 1px #ffffff14;
+    background: var(--surface);
+    box-shadow: var(--shadow), inset 0 0 0 1px var(--edge);
   }
 
   .card.link {
@@ -118,35 +165,35 @@ export const className = `
   }
 
   .tile.kind {
-    border-right: 1px solid #ffffff14;
+    border-right: 1px solid var(--edge);
   }
 
-  .tile.incident { color: #ffd79a; }
+  .tile.incident { color: var(--need-ink); }
   .tile.incident i { background: var(--need); }
-  .tile.request { color: #cfe6ff; }
+  .tile.request { color: var(--run-ink); }
   .tile.request i { background: var(--run); }
-  .tile.change { color: #e3d4ff; }
+  .tile.change { color: var(--change-ink); }
   .tile.change i { background: var(--change); }
-  .tile.problem { color: #ffc9d2; }
+  .tile.problem { color: var(--problem-ink); }
   .tile.problem i { background: var(--problem); }
-  .tile.pull { color: #c9f2d8; }
+  .tile.pull { color: var(--ready-ink); }
   .tile.pull i { background: var(--ready); }
-  .tile.issue { color: #ffbdb8; }
+  .tile.issue { color: var(--issue-ink); }
   .tile.issue i { background: var(--issue); }
-  .tile.none { color: rgba(255, 255, 255, 0.35); }
-  .tile.none i { background: rgba(255, 255, 255, 0.2); }
+  .tile.none { color: var(--ghost); }
+  .tile.none i { background: var(--bar-faint); }
 
   .tile.time {
-    border-left: 1px solid #ffffff14;
-    color: rgba(255, 255, 255, 0.85);
+    border-left: 1px solid var(--edge);
+    color: var(--strong);
   }
 
   .tile.time b {
     font-size: 11px;
   }
 
-  .tile.time i { background: rgba(255, 255, 255, 0.4); }
-  .tile.time.stale { color: #ffd79a; }
+  .tile.time i { background: var(--bar); }
+  .tile.time.stale { color: var(--need-ink); }
   .tile.time.stale i { background: var(--need); }
 
   .focus {
@@ -173,12 +220,12 @@ export const className = `
   }
 
   .idle .title {
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--dim);
   }
 
   .detail {
     font-size: 10px;
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--muted);
   }
 
   .detail em {

@@ -213,30 +213,35 @@ export const render = (state, dispatch) => {
   }
 
   const isIdle = !song.track;
-  const accent = theme ? theme.accent : null;
+  const isTinted = Boolean(theme && playing);
   const label = isIdle ? "" : playing ? song.source : "Paused";
   const detail = isIdle ? "Play something to see it here" : describeSong(song);
-  const cardStyle = theme && playing
-    ? { background: `linear-gradient(90deg, ${theme.tint}, rgba(14, 16, 24, 0.62) 70%)` }
+  const cardStyle = isTinted
+    ? {
+        "--art-tint-dark": theme.dark.tint,
+        "--art-accent-dark": theme.dark.accent,
+        "--art-tint-light": theme.light.tint,
+        "--art-accent-light": theme.light.accent,
+      }
     : undefined;
 
   return (
-    <div className={["card", playing ? "" : "paused"].join(" ")} style={cardStyle}>
+    <div
+      className={["card", playing ? "" : "paused", isTinted ? "tinted" : ""].join(" ")}
+      style={cardStyle}
+    >
       <Artwork artwork={artwork} />
       <div className="focus">
         <span className="title">{isIdle ? "Nothing playing" : song.track}</span>
         <span className="detail">
-          {label && <em style={playing && accent ? { color: accent } : undefined}>{label}</em>}
+          {label && <em>{label}</em>}
           {label && detail && " · "}
           {detail}
         </span>
         <PlaybackTime elapsed={song.elapsed} duration={song.duration} />
         <i
           className="progress"
-          style={{
-            width: `${progressPercent(song.elapsed, song.duration)}%`,
-            background: playing && accent ? accent : undefined,
-          }}
+          style={{ width: `${progressPercent(song.elapsed, song.duration)}%` }}
         />
       </div>
     </div>
@@ -248,7 +253,34 @@ export const className = `
   bottom: 8px;
   pointer-events: none;
   font-family: 'Realtime', 'JetBrainsMono Nerd Font', -apple-system, sans-serif;
-  color: #fff;
+
+  --surface: rgba(14, 16, 24, 0.62);
+  --edge: #ffffff14;
+  --shadow: 0 10px 24px 2px #0005;
+  --text: #fff;
+  --strong: rgba(255, 255, 255, 0.85);
+  --dim: rgba(255, 255, 255, 0.7);
+  --muted: rgba(255, 255, 255, 0.6);
+  --faint: rgba(255, 255, 255, 0.5);
+  --track: rgba(255, 255, 255, 0.3);
+  --art-empty: #ffffff10;
+  --paused-art: grayscale(0.7) brightness(0.7);
+
+  @media (prefers-color-scheme: light) {
+    --surface: rgba(248, 249, 252, 0.74);
+    --edge: rgba(0, 0, 0, 0.08);
+    --shadow: 0 8px 22px 0 rgba(30, 40, 60, 0.16);
+    --text: #16181f;
+    --strong: rgba(22, 24, 31, 0.85);
+    --dim: rgba(22, 24, 31, 0.7);
+    --muted: rgba(22, 24, 31, 0.6);
+    --faint: rgba(22, 24, 31, 0.5);
+    --track: rgba(22, 24, 31, 0.3);
+    --art-empty: rgba(0, 0, 0, 0.05);
+    --paused-art: grayscale(0.7) opacity(0.6);
+  }
+
+  color: var(--text);
 
   .card {
     position: relative;
@@ -257,8 +289,21 @@ export const className = `
     width: 400px;
     border-radius: 10px;
     overflow: hidden;
-    background: rgba(14, 16, 24, 0.62);
-    box-shadow: 0 10px 24px 2px #0005, inset 0 0 0 1px #ffffff14;
+    background: var(--surface);
+    box-shadow: var(--shadow), inset 0 0 0 1px var(--edge);
+  }
+
+  .card.tinted {
+    --art-tint: var(--art-tint-dark);
+    --art-accent: var(--art-accent-dark);
+    background: linear-gradient(90deg, var(--art-tint), var(--surface) 70%);
+  }
+
+  @media (prefers-color-scheme: light) {
+    .card.tinted {
+      --art-tint: var(--art-tint-light);
+      --art-accent: var(--art-accent-light);
+    }
   }
 
   .art {
@@ -266,13 +311,13 @@ export const className = `
     width: 40px;
     height: 40px;
     flex: none;
-    background: #ffffff10;
-    border-right: 1px solid #ffffff14;
+    background: var(--art-empty);
+    border-right: 1px solid var(--edge);
     transition: filter 0.6s;
   }
 
   .paused .art {
-    filter: grayscale(0.7) brightness(0.7);
+    filter: var(--paused-art);
   }
 
   .art img {
@@ -314,21 +359,25 @@ export const className = `
   }
 
   .paused .title {
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--dim);
   }
 
   .detail {
     font-size: 10px;
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--muted);
   }
 
   .detail em {
     font-style: normal;
-    color: rgba(255, 255, 255, 0.85);
+    color: var(--strong);
+  }
+
+  .tinted .detail em {
+    color: var(--art-accent);
   }
 
   .paused .detail em {
-    color: rgba(255, 255, 255, 0.5);
+    color: var(--faint);
   }
 
   .time {
@@ -336,7 +385,7 @@ export const className = `
     right: 8px;
     top: 5px;
     font-size: 9px;
-    color: rgba(255, 255, 255, 0.5);
+    color: var(--faint);
     font-variant-numeric: tabular-nums;
   }
 
@@ -345,11 +394,15 @@ export const className = `
     left: 0;
     bottom: 0;
     height: 2px;
-    background: rgba(255, 255, 255, 0.85);
+    background: var(--strong);
     transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  .tinted .progress {
+    background: var(--art-accent);
+  }
+
   .paused .progress {
-    background: rgba(255, 255, 255, 0.3);
+    background: var(--track);
   }
 `;

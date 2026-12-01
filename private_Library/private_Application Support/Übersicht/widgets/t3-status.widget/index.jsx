@@ -110,11 +110,44 @@ export const className = `
   left: 8px;
   bottom: 8px;
   font-family: 'Realtime', 'JetBrainsMono Nerd Font', -apple-system, sans-serif;
-  color: #fff;
+
+  --surface: rgba(14, 16, 24, 0.62);
+  --edge: #ffffff14;
+  --shadow: 0 10px 24px 2px #0005;
+  --text: #fff;
+  --strong: rgba(255, 255, 255, 0.85);
+  --muted: rgba(255, 255, 255, 0.6);
+  --faint: rgba(255, 255, 255, 0.5);
+  --bar: rgba(255, 255, 255, 0.4);
+  --dot: #ffffff40;
 
   --run: #5ab0ff;
   --need: #ffb547;
   --ready: #5fd38d;
+  --run-ink: #cfe6ff;
+  --need-ink: #ffd79a;
+  --ready-ink: #c9f2d8;
+
+  @media (prefers-color-scheme: light) {
+    --surface: rgba(248, 249, 252, 0.74);
+    --edge: rgba(0, 0, 0, 0.08);
+    --shadow: 0 8px 22px 0 rgba(30, 40, 60, 0.16);
+    --text: #16181f;
+    --strong: rgba(22, 24, 31, 0.85);
+    --muted: rgba(22, 24, 31, 0.6);
+    --faint: rgba(22, 24, 31, 0.5);
+    --bar: rgba(22, 24, 31, 0.35);
+    --dot: rgba(22, 24, 31, 0.2);
+
+    --run: #1f6fd1;
+    --need: #b26a00;
+    --ready: #1d8a4a;
+    --run-ink: #1a5aa8;
+    --need-ink: #8a5200;
+    --ready-ink: #17703c;
+  }
+
+  color: var(--text);
 
   .card {
     display: flex;
@@ -123,13 +156,13 @@ export const className = `
     border-radius: 10px;
     overflow: hidden;
     cursor: pointer;
-    background: rgba(14, 16, 24, 0.62);
-    box-shadow: 0 10px 24px 2px #0005, inset 0 0 0 1px #ffffff14;
+    background: var(--surface);
+    box-shadow: var(--shadow), inset 0 0 0 1px var(--edge);
   }
 
   .counts {
     display: flex;
-    border-right: 1px solid #ffffff14;
+    border-right: 1px solid var(--edge);
   }
 
   .count {
@@ -155,15 +188,15 @@ export const className = `
     opacity: 0.35;
   }
 
-  .count.needs { color: #ffd79a; }
+  .count.needs { color: var(--need-ink); }
   .count.needs i { background: var(--need); }
   .count.needs.active { animation: t3-pulse 1.2s ease-in-out infinite; }
-  .count.running { color: #cfe6ff; }
+  .count.running { color: var(--run-ink); }
   .count.running i { background: var(--run); }
-  .count.ready { color: #c9f2d8; }
+  .count.ready { color: var(--ready-ink); }
   .count.ready i { background: var(--ready); }
-  .count.open { color: rgba(255, 255, 255, 0.85); border-left: 1px solid #ffffff14; }
-  .count.open i { background: rgba(255, 255, 255, 0.4); }
+  .count.open { color: var(--strong); border-left: 1px solid var(--edge); }
+  .count.open i { background: var(--bar); }
 
   .focus {
     position: relative;
@@ -189,7 +222,7 @@ export const className = `
 
   .detail {
     font-size: 10px;
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--muted);
   }
 
   .detail em {
@@ -212,11 +245,11 @@ export const className = `
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: #ffffff40;
+    background: var(--dot);
   }
 
   .pager i.on {
-    background: #fff;
+    background: var(--text);
   }
 
   .pager-text {
@@ -224,7 +257,7 @@ export const className = `
     right: 8px;
     top: 5px;
     font-size: 9px;
-    color: rgba(255, 255, 255, 0.5);
+    color: var(--faint);
   }
 
   .sweep {

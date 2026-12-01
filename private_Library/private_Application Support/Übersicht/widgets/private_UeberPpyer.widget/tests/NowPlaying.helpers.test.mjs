@@ -45,13 +45,13 @@ test('progress stays within the bar', () => {
   assert.equal(progressPercent(30, 0), 0);
 });
 
-test('themes keep the tint dark and the accent light regardless of artwork brightness', () => {
+test('themes contrast with the card in both appearances regardless of artwork brightness', () => {
   assert.deepEqual(deriveTheme([250, 240, 230]), {
-    tint: 'hsla(30, 60%, 40%, 0.55)',
-    accent: 'hsl(30, 67%, 75%)',
+    dark: { tint: 'hsla(30, 60%, 40%, 0.55)', accent: 'hsl(30, 67%, 75%)' },
+    light: { tint: 'hsla(30, 60%, 85%, 0.75)', accent: 'hsl(30, 67%, 34%)' },
   });
   assert.deepEqual(deriveTheme([10, 10, 10]), {
-    tint: 'hsla(0, 0%, 25%, 0.55)',
-    accent: 'hsl(0, 0%, 75%)',
+    dark: { tint: 'hsla(0, 0%, 25%, 0.55)', accent: 'hsl(0, 0%, 75%)' },
+    light: { tint: 'hsla(0, 0%, 75%, 0.75)', accent: 'hsl(0, 0%, 34%)' },
   });
 });
