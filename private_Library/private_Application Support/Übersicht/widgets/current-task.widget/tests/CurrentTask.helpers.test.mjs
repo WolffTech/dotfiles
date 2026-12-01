@@ -69,10 +69,14 @@ test('GitHub pull requests and issues show the repo and number', () => {
   assert.deepEqual(issue.tile, { text: 'ISS', tone: 'issue' });
 });
 
-test('plain tasks get the neutral tile', () => {
+test('plain tasks get the neutral tile and no label line', () => {
   const view = describeTask({ taskText: 'SME: network overhaul', url: '' });
-  assert.deepEqual(view.tile, { text: '–', tone: 'none' });
-  assert.equal(view.title, 'SME: network overhaul');
+  assert.deepEqual(view, {
+    tile: { text: '–', tone: 'none' },
+    title: 'SME: network overhaul',
+    label: null,
+    detail: '',
+  });
 });
 
 test('time on task scales from minutes to days and goes stale after a day', () => {

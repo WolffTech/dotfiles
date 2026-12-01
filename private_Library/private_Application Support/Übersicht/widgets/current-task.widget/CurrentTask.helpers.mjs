@@ -134,7 +134,7 @@ export const describeTask = ({ taskText, url }) => {
   return {
     tile: { text: '–', tone: PLAIN_TASK_TONE },
     title: taskText,
-    label: { text: 'Current task', tone: PLAIN_TASK_TONE },
+    label: null,
     detail: hostOf(url),
   };
 };

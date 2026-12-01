@@ -37,10 +37,13 @@ const Card = ({ view: { tile, title, label, detail }, time, url = '', isIdle = f
       </div>
       <div className="focus">
         <span className="title">{title}</span>
-        <span className="detail">
-          <em className={label.tone}>{label.text}</em>
-          {detail && ` · ${detail}`}
-        </span>
+        {(label || detail) && (
+          <span className="detail">
+            {label && <em className={label.tone}>{label.text}</em>}
+            {label && detail && ' · '}
+            {detail}
+          </span>
+        )}
       </div>
       <TimeTile time={time} />
     </div>
