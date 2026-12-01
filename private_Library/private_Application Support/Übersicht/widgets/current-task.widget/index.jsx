@@ -74,6 +74,7 @@ export const className = `
   --ready: #5fd38d;
   --change: #b48cff;
   --problem: #ff7a90;
+  --issue: #ff5a52;
   --neutral: rgba(255, 255, 255, 0.5);
 
   .card {
@@ -130,8 +131,8 @@ export const className = `
   .tile.problem i { background: var(--problem); }
   .tile.pull { color: #c9f2d8; }
   .tile.pull i { background: var(--ready); }
-  .tile.issue { color: rgba(255, 255, 255, 0.85); }
-  .tile.issue i { background: rgba(255, 255, 255, 0.4); }
+  .tile.issue { color: #ffbdb8; }
+  .tile.issue i { background: var(--issue); }
   .tile.none { color: rgba(255, 255, 255, 0.35); }
   .tile.none i { background: rgba(255, 255, 255, 0.2); }
 
@@ -189,6 +190,6 @@ export const className = `
   .detail em.change { color: var(--change); }
   .detail em.problem { color: var(--problem); }
   .detail em.pull { color: var(--ready); }
-  .detail em.issue,
+  .detail em.issue { color: var(--issue); }
   .detail em.none { color: var(--neutral); }
 `;
