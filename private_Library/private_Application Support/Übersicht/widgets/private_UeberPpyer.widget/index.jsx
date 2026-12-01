@@ -269,7 +269,7 @@ export const render = (state, dispatch) => {
         <PlaybackTime elapsed={song.elapsed} duration={song.duration} />
         <i
           className="progress"
-          style={{ width: `${progressPercent(song.elapsed, song.duration)}%` }}
+          style={{ transform: `scaleX(${progressPercent(song.elapsed, song.duration) / 100})` }}
         />
       </div>
     </div>
@@ -420,10 +420,12 @@ export const className = `
   .progress {
     position: absolute;
     left: 0;
+    right: 0;
     bottom: 0;
     height: 2px;
+    transform-origin: left;
     background: var(--strong);
-    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .tinted .progress {
