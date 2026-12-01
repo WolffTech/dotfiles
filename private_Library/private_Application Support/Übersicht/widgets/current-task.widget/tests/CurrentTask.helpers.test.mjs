@@ -89,9 +89,9 @@ test('time on task scales from minutes to days and goes stale after a day', () =
   assert.deepEqual(timeOnTask(now - minutes(52 * 24 * 60 + 30), now), { text: '52d', isStale: true });
 });
 
-test('idle states say why there is no task and show time since clearing without going stale', () => {
+test('a cleared task shows only No current task, an empty state says nothing was captured, and idle time never goes stale', () => {
   const cleared = { kind: 'cleared', clearedAt: now - minutes(3 * 24 * 60) };
-  assert.deepEqual(describeIdle(cleared).label, { text: 'Cleared', tone: 'none' });
+  assert.deepEqual(describeIdle(cleared), describeTask({ taskText: 'No current task', url: '' }));
   assert.deepEqual(describeIdle({ kind: 'none' }).label, { text: 'Nothing captured', tone: 'none' });
   assert.deepEqual(idleTime(cleared, now), { text: '3d', isStale: false });
   assert.equal(idleTime({ kind: 'cleared', clearedAt: null }, now), null);

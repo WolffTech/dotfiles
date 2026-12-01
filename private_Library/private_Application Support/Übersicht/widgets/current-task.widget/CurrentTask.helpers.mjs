@@ -142,7 +142,7 @@ export const describeTask = ({ taskText, url }) => {
 export const describeIdle = (state) => ({
   tile: { text: '–', tone: PLAIN_TASK_TONE },
   title: 'No current task',
-  label: { text: state.kind === 'cleared' ? 'Cleared' : 'Nothing captured', tone: PLAIN_TASK_TONE },
+  label: state.kind === 'cleared' ? null : { text: 'Nothing captured', tone: PLAIN_TASK_TONE },
   detail: '',
 });
 
