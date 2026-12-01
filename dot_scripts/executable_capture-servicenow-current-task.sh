@@ -105,30 +105,27 @@ const domResult = safari.doJavaScript(`(() => {
 
     return '';
   };
-  const valueFromLabeledField = (labelTexts) => {
-    const wantedLabels = new Set(labelTexts.map((value) => textOf(value)).filter(Boolean));
+  const isVisible = (node) => node.checkVisibility
+    ? node.checkVisibility()
+    : node.getClientRects().length > 0;
+  const visibleWorkspaceFieldValue = (fieldName) => {
+    const selector = 'input[name="' + fieldName + '"], textarea[name="' + fieldName + '"]';
     let foundValue = '';
     const search = (root, seen = new Set()) => {
       if (!root || seen.has(root) || foundValue) return;
       seen.add(root);
 
-      const labels = root.querySelectorAll ? Array.from(root.querySelectorAll('label[for]')) : [];
-      for (const label of labels) {
-        if (foundValue) break;
-        const labelText = textOf(label.textContent);
-        if (!wantedLabels.has(labelText)) continue;
-        const input = root.getElementById ? root.getElementById(label.getAttribute('for')) : null;
-        const value = input ? textOf(input.value || input.getAttribute('value') || input.textContent) : '';
+      for (const field of root.querySelectorAll(selector)) {
+        const value = isVisible(field) ? textOf(field.value) : '';
         if (value) {
           foundValue = value;
-          break;
+          return;
         }
       }
 
-      if (foundValue || !root.querySelectorAll) return;
       for (const node of root.querySelectorAll('*')) {
         if (node.shadowRoot) search(node.shadowRoot, seen);
-        if (foundValue) break;
+        if (foundValue) return;
       }
     };
 
@@ -136,7 +133,7 @@ const domResult = safari.doJavaScript(`(() => {
     return foundValue;
   };
 
-  const ticketNumber = pickValue(
+  const ticketNumber = visibleWorkspaceFieldValue('number') || pickValue(
     '#incident\\.number',
     '#task\\.number',
     '#change_request\\.number',
@@ -152,7 +149,7 @@ const domResult = safari.doJavaScript(`(() => {
     'input[name="number"]'
   ) || valueFromFieldContainer('number', ['Number']);
 
-  const shortDescription = pickValue(
+  const shortDescription = visibleWorkspaceFieldValue('short_description') || pickValue(
     '#incident\\.short_description',
     '#task\\.short_description',
     '#change_request\\.short_description',
@@ -164,7 +161,7 @@ const domResult = safari.doJavaScript(`(() => {
     'input[name="short_description"]',
     'textarea[id*="short_description"]',
     'textarea[name="short_description"]'
-  ) || valueFromFieldContainer('short_description', ['Short description']) || valueFromLabeledField(['Short Description', 'Short description']);
+  ) || valueFromFieldContainer('short_description', ['Short description']);
 
   return JSON.stringify({ ticketNumber, shortDescription });
 })()`, { in: currentTab });
