@@ -13,10 +13,15 @@
 import { run } from "uebersicht";
 import ColorThief from "./lib/color-thief.mjs";
 import {
+  NO_ARTWORK_LOOKUP,
+  artworkFromLookup,
+  artworkLookupDue,
   deriveTheme,
   describeSong,
   formatPlaybackTime,
   progressPercent,
+  recordArtworkLookup,
+  songKey,
   sourceName,
 } from "./NowPlaying.helpers.mjs";
 
@@ -28,7 +33,10 @@ const options = {
 };
 
 const DEFAULT_ART = "UeberPpyer.widget/default.png";
+const RESOLVE_ARTWORK_COMMAND = "UeberPpyer.widget/scripts/resolve-artwork.py";
 const colorThief = new ColorThief();
+
+let pendingLookupKey = null;
 
 export const init = () => {
   run(
@@ -37,33 +45,43 @@ export const init = () => {
   );
 };
 
-export const command = "UeberPpyer.widget/scripts/now-playing-with-youtube-artwork.sh";
+export const command = "/opt/homebrew/bin/media-control get --no-artwork";
+
+const NO_SONG = {
+  track: "",
+  artist: "",
+  album: "",
+  bundleIdentifier: "",
+  parentApplicationBundleIdentifier: "",
+  artwork: "",
+  duration: 0,
+  elapsed: 0,
+};
 
 export const initialState = {
   playing: false,
-  songChange: false,
   theme: null,
+  lookup: NO_ARTWORK_LOOKUP,
   artwork: {
     art1: DEFAULT_ART,
     art2: DEFAULT_ART,
     alternate: true,
   },
-  song: {
-    track: "",
-    artist: "",
-    album: "",
-    source: "",
-    localArtwork: "",
-    duration: 0,
-    elapsed: 0,
-  },
+  song: NO_SONG,
 };
+
+const shownArtwork = ({ art1, art2, alternate }) => (alternate ? art1 : art2);
 
 const swapArtwork = ({ art1, art2, alternate }, src) => ({
   art1: alternate ? art1 : src,
   art2: alternate ? src : art2,
   alternate: !alternate,
 });
+
+const showDefaultArtwork = (state) =>
+  shownArtwork(state.artwork) === DEFAULT_ART
+    ? { ...state, theme: null }
+    : { ...state, theme: null, artwork: swapArtwork(state.artwork, DEFAULT_ART) };
 
 const themeFromImage = (img) => {
   if (!options.adaptiveColors) {
@@ -82,24 +100,32 @@ export const updateState = ({ type, output, error }, previousState) => {
   switch (type) {
     case "UB/COMMAND_RAN":
       return updateSongData(output, error, previousState);
-    case "GET_ART":
-      return {
-        ...previousState,
-        songChange: false,
-        theme: themeFromImage(output.img),
-        artwork: swapArtwork(previousState.artwork, output.img.src),
-      };
-    case "DEFAULT_ART":
-      return {
-        ...previousState,
-        songChange: false,
-        theme: null,
-        artwork: swapArtwork(previousState.artwork, DEFAULT_ART),
-      };
+    case "ARTWORK_RESOLVED":
+      return applyArtwork(output, previousState);
     default:
       console.error("Invalid dispatch type?");
       return previousState;
   }
+};
+
+const applyArtwork = ({ key, src, img }, previousState) => {
+  if (key !== songKey(previousState.song)) {
+    return previousState;
+  }
+
+  const lookup = recordArtworkLookup(previousState.lookup, key, Boolean(img), Date.now());
+
+  if (!img) {
+    return showDefaultArtwork({ ...previousState, lookup });
+  }
+
+  return {
+    ...previousState,
+    lookup,
+    theme: themeFromImage(img),
+    artwork: swapArtwork(previousState.artwork, src),
+    song: { ...previousState.song, artwork: src },
+  };
 };
 
 const updateSongData = (output, error, previousState) => {
@@ -116,47 +142,34 @@ const updateSongData = (output, error, previousState) => {
   } catch (error) { }
 
   if (!data || !data.title) {
-    return {
+    return showDefaultArtwork({
       ...previousState,
       playing: false,
-      songChange: Boolean(previousState.song.track),
-      song: initialState.song,
-    };
+      lookup: NO_ARTWORK_LOOKUP,
+      song: NO_SONG,
+    });
   }
 
   const playing = data.playing;
-  const track = data.title;
-  const album = data.album;
   const timeDiff = Date.now() - new Date(data.timestamp).getTime();
   let elapsed = data.elapsedTime;
   if (data.playing) {
     elapsed += timeDiff / 1000;
   }
-  let localArtwork = null;
-  if (data.artworkMimeType && data.artworkData) {
-    localArtwork = `data:${data.artworkMimeType};base64,${data.artworkData}`;
-  } else if (data.artworkUrl) {
-    localArtwork = data.artworkUrl;
-  }
-  if (
-    (localArtwork && !previousState.song.localArtwork) ||
-    track !== previousState.song.track ||
-    album !== previousState.song.album
-  ) {
-    return {
-      ...previousState,
-      playing,
-      songChange: true,
-      song: {
-        track,
-        artist: data.artist,
-        album,
-        source: sourceName(data),
-        localArtwork,
-        duration: data.duration,
-        elapsed,
-      },
-    };
+
+  const song = {
+    track: data.title,
+    artist: data.artist || "",
+    album: data.album || "",
+    bundleIdentifier: data.bundleIdentifier || "",
+    parentApplicationBundleIdentifier: data.parentApplicationBundleIdentifier || "",
+    artwork: "",
+    duration: data.duration,
+    elapsed,
+  };
+
+  if (songKey(song) !== songKey(previousState.song)) {
+    return { ...previousState, playing, song };
   }
 
   return {
@@ -169,21 +182,34 @@ const updateSongData = (output, error, previousState) => {
   };
 };
 
-const prepareArtwork = (dispatch, song) => {
-  if (!song.localArtwork) {
-    Promise.resolve().then(() => dispatch({ type: "DEFAULT_ART" }));
-    return;
-  }
+const loadImage = (src) =>
+  new Promise((resolve) => {
+    if (!src) {
+      resolve(null);
+      return;
+    }
 
-  const img = new window.Image();
-  img.onload = () => {
-    dispatch({ type: "GET_ART", output: { img } });
-  };
-  img.onerror = () => {
-    dispatch({ type: "DEFAULT_ART" });
-  };
-  img.crossOrigin = "anonymous";
-  img.src = song.localArtwork;
+    const img = new window.Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.crossOrigin = "anonymous";
+    img.src = src;
+  });
+
+const lookUpArtwork = (dispatch, song) => {
+  const key = songKey(song);
+  pendingLookupKey = key;
+
+  run(RESOLVE_ARTWORK_COMMAND)
+    .then((output) => artworkFromLookup(output, song.track))
+    .catch(() => "")
+    .then((src) => loadImage(src).then((img) => ({ src, img })))
+    .then(({ src, img }) => dispatch({ type: "ARTWORK_RESOLVED", output: { key, src, img } }))
+    .finally(() => {
+      if (pendingLookupKey === key) {
+        pendingLookupKey = null;
+      }
+    });
 };
 
 const Artwork = ({ artwork: { art1, art2, alternate } }) => (
@@ -206,15 +232,17 @@ const PlaybackTime = ({ elapsed, duration }) => {
 };
 
 export const render = (state, dispatch) => {
-  const { playing, songChange, theme, artwork, song } = state;
+  const { playing, theme, artwork, song, lookup } = state;
+  const key = songKey(song);
 
-  if (songChange) {
-    prepareArtwork(dispatch, song);
+  if (pendingLookupKey !== key && artworkLookupDue(lookup, key, Date.now())) {
+    lookUpArtwork(dispatch, song);
   }
 
   const isIdle = !song.track;
   const isTinted = Boolean(theme && playing);
-  const label = isIdle ? "" : playing ? song.source : "Paused";
+  const source = sourceName({ ...song, artworkUrl: song.artwork });
+  const label = isIdle ? "" : playing ? source : "Paused";
   const detail = isIdle ? "Play something to see it here" : describeSong(song);
   const cardStyle = isTinted
     ? {

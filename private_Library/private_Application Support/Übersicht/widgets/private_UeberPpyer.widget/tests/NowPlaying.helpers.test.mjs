@@ -2,12 +2,68 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  ARTWORK_LOOKUP_ATTEMPTS,
+  ARTWORK_RETRY_DELAY_MS,
+  NO_ARTWORK_LOOKUP,
+  artworkFromLookup,
+  artworkLookupDue,
   deriveTheme,
   describeSong,
   formatPlaybackTime,
   progressPercent,
+  recordArtworkLookup,
+  songKey,
   sourceName,
 } from '../NowPlaying.helpers.mjs';
+
+const song = { track: 'Midnight City', artist: 'M83', album: 'Hurry Up' };
+
+test('songs are identified by track, artist, and album, and nothing playing has no key', () => {
+  assert.equal(songKey(song), songKey({ ...song, elapsed: 42 }));
+  assert.notEqual(songKey(song), songKey({ ...song, album: 'Live' }));
+  assert.equal(songKey({ track: '', artist: 'M83', album: '' }), '');
+});
+
+test('artwork is looked up once when a new song starts', () => {
+  const key = songKey(song);
+
+  assert.equal(artworkLookupDue(NO_ARTWORK_LOOKUP, key, 0), true);
+  assert.equal(artworkLookupDue(NO_ARTWORK_LOOKUP, '', 0), false);
+
+  const found = recordArtworkLookup(NO_ARTWORK_LOOKUP, key, true, 0);
+  assert.equal(artworkLookupDue(found, key, ARTWORK_RETRY_DELAY_MS * 10), false);
+  assert.equal(artworkLookupDue(found, songKey({ ...song, track: 'Wait' }), 0), true);
+});
+
+test('missing artwork is retried after a delay until the attempts run out', () => {
+  const key = songKey(song);
+  let lookup = recordArtworkLookup(NO_ARTWORK_LOOKUP, key, false, 0);
+
+  assert.equal(artworkLookupDue(lookup, key, ARTWORK_RETRY_DELAY_MS - 1), false);
+  assert.equal(artworkLookupDue(lookup, key, ARTWORK_RETRY_DELAY_MS), true);
+
+  for (let attempt = 1; attempt < ARTWORK_LOOKUP_ATTEMPTS; attempt += 1) {
+    lookup = recordArtworkLookup(lookup, key, false, 0);
+  }
+  assert.equal(lookup.attempts, ARTWORK_LOOKUP_ATTEMPTS);
+  assert.equal(artworkLookupDue(lookup, key, ARTWORK_RETRY_DELAY_MS * 10), false);
+});
+
+test('a lookup for a new song starts its attempts over', () => {
+  const previous = recordArtworkLookup(NO_ARTWORK_LOOKUP, songKey(song), false, 0);
+  const next = recordArtworkLookup(previous, songKey({ ...song, track: 'Wait' }), false, 0);
+
+  assert.equal(next.attempts, 1);
+});
+
+test('lookup artwork is used only when it belongs to the song on screen', () => {
+  const output = JSON.stringify({ title: 'Midnight City', artwork: 'UeberPpyer.widget/cache/abc.jpg' });
+
+  assert.equal(artworkFromLookup(output, 'Midnight City'), 'UeberPpyer.widget/cache/abc.jpg');
+  assert.equal(artworkFromLookup(output, 'Wait'), '');
+  assert.equal(artworkFromLookup('not json', 'Midnight City'), '');
+  assert.equal(artworkFromLookup(JSON.stringify({ title: 'Midnight City' }), 'Midnight City'), '');
+});
 
 test('the source is named from the playing app, preferring YouTube artwork in browsers', () => {
   assert.equal(sourceName({ bundleIdentifier: 'com.spotify.client' }), 'Spotify');

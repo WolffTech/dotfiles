@@ -35,6 +35,41 @@ export const formatPlaybackTime = (seconds) => {
 export const progressPercent = (elapsed, duration) =>
   duration > 0 ? clamp((elapsed / duration) * 100, 0, 100) : 0;
 
+export const ARTWORK_LOOKUP_ATTEMPTS = 3;
+export const ARTWORK_RETRY_DELAY_MS = 5000;
+export const NO_ARTWORK_LOOKUP = { key: '', attempts: 0, found: false, retryAt: 0 };
+
+export const songKey = ({ track, artist, album }) =>
+  track ? JSON.stringify([track, artist || '', album || '']) : '';
+
+export const artworkLookupDue = (lookup, key, now) => {
+  if (!key) {
+    return false;
+  }
+
+  if (lookup.key !== key) {
+    return true;
+  }
+
+  return !lookup.found && lookup.attempts < ARTWORK_LOOKUP_ATTEMPTS && now >= lookup.retryAt;
+};
+
+export const recordArtworkLookup = (lookup, key, found, now) => ({
+  key,
+  attempts: (lookup.key === key ? lookup.attempts : 0) + 1,
+  found,
+  retryAt: now + ARTWORK_RETRY_DELAY_MS,
+});
+
+export const artworkFromLookup = (output, track) => {
+  try {
+    const { title, artwork } = JSON.parse(output);
+    return title === track && typeof artwork === 'string' ? artwork : '';
+  } catch {
+    return '';
+  }
+};
+
 const rgbToHsl = ([red, green, blue]) => {
   const r = red / 255;
   const g = green / 255;
