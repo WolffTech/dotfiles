@@ -43,25 +43,24 @@ const title = currentTab.name() || '';
 
 const domResult = safari.doJavaScript(`(() => {
   const textOf = (value) => (value || '').toString().replace(/\\s+/g, ' ').trim();
+  const isVisible = (node) => node.getClientRects().length > 0 && !node.closest('.sr-only');
   const titleNodes = [
     document.querySelector('[data-testid="issue-title"]'),
-    document.querySelector('bdi.js-issue-title'),
     document.querySelector('.js-issue-title'),
-    document.querySelector('span.js-issue-title'),
-    document.querySelector('h1 bdi'),
-    document.querySelector('h1')
+    ...document.querySelectorAll('h1')
   ];
 
   for (const node of titleNodes) {
-    const candidate = textOf(node ? node.textContent : '');
+    if (!node || !isVisible(node)) {
+      continue;
+    }
+    const candidate = textOf(node.textContent);
     if (candidate) {
       return JSON.stringify({ taskTitle: candidate });
     }
   }
 
-  const ogTitle = document.querySelector('meta[property="og:title"]');
-  const ogCandidate = textOf(ogTitle ? ogTitle.getAttribute('content') : '');
-  return JSON.stringify({ taskTitle: ogCandidate });
+  return JSON.stringify({ taskTitle: '' });
 })()`, { in: currentTab });
 
 console.log(JSON.stringify({ url, title, dom: JSON.parse(domResult) }));
@@ -113,8 +112,8 @@ if not is_issue_or_pull:
 
 def clean_title(value):
     value = re.sub(r"\s+", " ", str(value or "")).strip()
-    value = re.sub(r"\s+[·-]\s+(?:Issue|Pull Request)\s+#\d+\s+[·-]\s+.+$", "", value)
-    value = re.sub(r"\s+#\d+\s*$", "", value)
+    value = re.sub(r"(?:\s+by\s+\S+)?\s+[·-]\s+(?:Issue|Pull Request)\s+#\d+\s+[·-]\s+.+$", "", value)
+    value = re.sub(r"(?:\s+[·-])?\s+#\d+\s*$", "", value)
     return value.strip()
 
 task_title = clean_title(dom.get("taskTitle"))
