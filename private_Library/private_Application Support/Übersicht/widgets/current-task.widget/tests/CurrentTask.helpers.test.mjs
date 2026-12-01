@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { describeIdle, describeTask, idleTime, parseState, timeOnTask } from '../CurrentTask.helpers.mjs';
+import { describeIdle, describeTask, parseState, timeOnTask } from '../CurrentTask.helpers.mjs';
 
 const now = Date.parse('2026-11-30T15:00:00.000Z');
 const minutes = (count) => count * 60 * 1000;
@@ -13,10 +13,7 @@ const activeTask = (state) => {
 };
 
 test('a cleared state is distinct from a missing or unreadable one', () => {
-  assert.deepEqual(parseState('{"status":"cleared","clearedAt":"2026-11-30T15:00:00Z"}'), {
-    kind: 'cleared',
-    clearedAt: Date.parse('2026-11-30T15:00:00Z'),
-  });
+  assert.deepEqual(parseState('{"status":"cleared","clearedAt":"2026-11-30T15:00:00Z"}'), { kind: 'cleared' });
   assert.deepEqual(parseState(''), { kind: 'none' });
   assert.deepEqual(parseState('not json'), { kind: 'none' });
   assert.deepEqual(parseState('{"status":"active","taskText":"  "}'), { kind: 'none' });
@@ -89,11 +86,7 @@ test('time on task scales from minutes to days and goes stale after a day', () =
   assert.deepEqual(timeOnTask(now - minutes(52 * 24 * 60 + 30), now), { text: '52d', isStale: true });
 });
 
-test('a cleared task shows only No current task, an empty state says nothing was captured, and idle time never goes stale', () => {
-  const cleared = { kind: 'cleared', clearedAt: now - minutes(3 * 24 * 60) };
-  assert.deepEqual(describeIdle(cleared), describeTask({ taskText: 'No current task', url: '' }));
+test('a cleared task shows only No current task and an empty state says nothing was captured', () => {
+  assert.deepEqual(describeIdle({ kind: 'cleared' }), describeTask({ taskText: 'No current task', url: '' }));
   assert.deepEqual(describeIdle({ kind: 'none' }).label, { text: 'Nothing captured', tone: 'none' });
-  assert.deepEqual(idleTime(cleared, now), { text: '3d', isStale: false });
-  assert.equal(idleTime({ kind: 'cleared', clearedAt: null }, now), null);
-  assert.equal(idleTime({ kind: 'none' }, now), null);
 });

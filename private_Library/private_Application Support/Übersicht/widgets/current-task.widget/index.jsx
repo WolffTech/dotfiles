@@ -1,4 +1,4 @@
-import { describeIdle, describeTask, idleTime, parseState, timeOnTask } from './CurrentTask.helpers.mjs';
+import { describeIdle, describeTask, parseState, timeOnTask } from './CurrentTask.helpers.mjs';
 
 const stateFilePath = "$HOME/Library/Application Support/Übersicht/current-task.json";
 
@@ -12,7 +12,12 @@ const openUrl = (url) => {
 
 const TimeTile = ({ time }) => {
   if (!time) {
-    return null;
+    return (
+      <div className="tile time none">
+        <b>–</b>
+        <i />
+      </div>
+    );
   }
 
   return (
@@ -52,14 +57,13 @@ const Card = ({ view: { tile, title, label, detail }, time, url = '', isIdle = f
 
 export const render = ({ output }) => {
   const state = parseState(output);
-  const now = Date.now();
 
   if (state.kind !== 'active') {
-    return <Card view={describeIdle(state)} time={idleTime(state, now)} isIdle />;
+    return <Card view={describeIdle(state)} time={null} isIdle />;
   }
 
   const { task } = state;
-  return <Card view={describeTask(task)} time={timeOnTask(task.capturedAt, now)} url={task.url} />;
+  return <Card view={describeTask(task)} time={timeOnTask(task.capturedAt, Date.now())} url={task.url} />;
 };
 
 export const className = `
@@ -195,6 +199,8 @@ export const className = `
   .tile.time i { background: var(--bar); }
   .tile.time.stale { color: var(--need-ink); }
   .tile.time.stale i { background: var(--need); }
+  .tile.time.none { color: var(--ghost); }
+  .tile.time.none i { background: var(--bar-faint); }
 
   .focus {
     flex: 1;

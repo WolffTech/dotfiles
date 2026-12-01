@@ -58,7 +58,7 @@ export const parseState = (output) => {
   }
 
   if (state.status === 'cleared') {
-    return { kind: 'cleared', clearedAt: parseTime(state.clearedAt) };
+    return { kind: 'cleared' };
   }
 
   const isLegacyTask = state.status === undefined;
@@ -145,11 +145,6 @@ export const describeIdle = (state) => ({
   label: state.kind === 'cleared' ? null : { text: 'Nothing captured', tone: PLAIN_TASK_TONE },
   detail: '',
 });
-
-export const idleTime = (state, now) => {
-  const time = state.kind === 'cleared' ? timeOnTask(state.clearedAt, now) : null;
-  return time && { ...time, isStale: false };
-};
 
 export const timeOnTask = (startedAt, now) => {
   if (startedAt === null) {
