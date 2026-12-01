@@ -190,7 +190,7 @@ export const className = `
 
   .count.needs { color: var(--need-ink); }
   .count.needs i { background: var(--need); }
-  .count.needs.active { animation: t3-pulse 1.2s ease-in-out infinite; }
+  .count.needs.active { animation: t3-pulse 1.2s ease-in-out 3; }
   .count.running { color: var(--run-ink); }
   .count.running i { background: var(--run); }
   .count.ready { color: var(--ready-ink); }
@@ -266,8 +266,17 @@ export const className = `
     right: 0;
     bottom: 0;
     height: 1px;
-    background: linear-gradient(90deg, transparent, var(--run), transparent) no-repeat;
-    background-size: 50% 100%;
+    overflow: hidden;
+  }
+
+  .sweep::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, var(--run), transparent);
     animation: t3-sweep 3.2s ease-in-out infinite;
   }
 
@@ -276,7 +285,7 @@ export const className = `
   }
 
   @keyframes t3-sweep {
-    from { background-position: -100% 0; }
-    to { background-position: 200% 0; }
+    from { transform: translateX(-100%); }
+    to { transform: translateX(200%); }
   }
 `;
