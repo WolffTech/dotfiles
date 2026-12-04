@@ -397,27 +397,65 @@
       "if" : {
         "device" : {
           "category" : "mouse",
-          "productID" : "0xd038",
-          "productName" : "Keychron 4K Link",
+          "productID" : "0xd064",
+          "productName" : "Keychron M6",
           "vendorID" : "0x3434"
         }
       },
       "pointer" : {
-        "acceleration" : 1.5,
+        "acceleration" : 1,
         "disableAcceleration" : true
       },
       "scrolling" : {
         "acceleration" : {
           "vertical" : 1
         },
-        "distance" : {
-          "vertical" : "auto"
+        "reverse" : {
+          "vertical" : true
+        },
+        "speed" : {
+          "vertical" : 1
+        }
+      }
+    },
+    {
+      "buttons" : {
+        "mappings" : [
+          {
+            "action" : {
+              "keyPress" : [
+                "shift"
+              ]
+            },
+            "button" : 4,
+            "command" : false,
+            "control" : false,
+            "option" : false,
+            "shift" : false
+          }
+        ]
+      },
+      "if" : {
+        "device" : {
+          "category" : "mouse",
+          "productID" : "0xd049",
+          "productName" : "Keychron M6 8K",
+          "vendorID" : "0x3434"
+        }
+      },
+      "pointer" : {
+        "acceleration" : 1,
+        "disableAcceleration" : true
+      },
+      "scrolling" : {
+        "acceleration" : {
+          "vertical" : 1
         },
         "reverse" : {
           "vertical" : true
         },
         "speed" : {
-          "vertical" : 0
+          "vertical" : 1
         }
       }
     },
