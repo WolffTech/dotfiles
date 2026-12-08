@@ -7,7 +7,6 @@
   },
   "effortLevel": "high",
   "autoCompactEnabled": true,
-  "autoCompactWindow": 256000,
   "outputStyle": "Concise",
   "tui": "fullscreen",
   "theme": "auto",
