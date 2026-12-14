@@ -48,4 +48,3 @@ PY
 # Shared documentation servers are also configured in OpenCode.
 ensure_remote_mcp "gh_grep" "https://mcp.grep.app"
 ensure_remote_mcp "microsoft-learn" "https://learn.microsoft.com/api/mcp"
-ensure_remote_mcp "lucid" "https://mcp.lucid.app/mcp"
