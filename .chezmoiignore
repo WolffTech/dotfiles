@@ -23,3 +23,8 @@ Library/Sounds/**
 # Local Git accounts and credentials are not synchronized.
 .gitconfig.local
 .config/git/onmed.gitconfig
+
+{{- if ne (index . "azureCliProfiles") true }}
+.local/bin/az-admin
+.local/bin/az-normal
+{{- end }}
