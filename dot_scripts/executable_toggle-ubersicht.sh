@@ -23,6 +23,7 @@ set_main_bottom_padding() {
 
   python3 - "$AEROSPACE_CONFIG" "$value" <<'PY'
 from pathlib import Path
+import fcntl
 import re
 import sys
 
@@ -33,9 +34,11 @@ if not config_path.exists():
     print(f"Error: AeroSpace config not found at {config_path}", file=sys.stderr)
     sys.exit(1)
 
+lock = (Path.home() / ".config/aerospace/config.lock").open("a")
+fcntl.flock(lock, fcntl.LOCK_EX)
 contents = config_path.read_text()
 updated, count = re.subn(
-    r"^outer\.bottom\s*=.*$",
+    r"^outer\.bottom\s*=[^#\n]*?(?= *#|$)",
     f"outer.bottom =     [{{ monitor.main = {main_bottom_padding} }}, 8]",
     contents,
     count=1,

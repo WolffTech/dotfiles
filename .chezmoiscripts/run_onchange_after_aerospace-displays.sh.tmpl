@@ -1,0 +1,26 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/bin/sh
+set -eu
+
+{{ $source := "dot_config/aerospace/aerospace-displays" -}}
+: '{{ include (joinPath $source "DisplayLayout.swift") | sha256sum }}'
+: '{{ include (joinPath $source "DisplayAgent.swift") | sha256sum }}'
+: '{{ include "private_Library/LaunchAgents/tech.wolff.aerospace-displays.plist.tmpl" | sha256sum }}'
+
+source_dir={{ joinPath .chezmoi.sourceDir $source | quote }}
+label=tech.wolff.aerospace-displays
+domain="gui/$(id -u)"
+plist="$HOME/Library/LaunchAgents/$label.plist"
+binary="$HOME/.local/bin/aerospace-displays"
+
+plutil -lint "$plist"
+mkdir -p "$HOME/.local/bin" "$HOME/.config/aerospace"
+build=$(mktemp -d "$HOME/.local/bin/.aerospace-displays.XXXXXX")
+trap 'rm -f "$build/agent" && rmdir "$build"' EXIT
+swiftc -O "$source_dir/DisplayLayout.swift" "$source_dir/DisplayAgent.swift" -o "$build/agent"
+mv "$build/agent" "$binary"
+if launchctl print "$domain/$label" >/dev/null 2>&1; then
+    launchctl bootout "$domain/$label"
+fi
+launchctl bootstrap "$domain" "$plist"
+{{ end -}}

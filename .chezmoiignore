@@ -4,6 +4,7 @@
 **/cache/
 **/.DS_Store
 **/.vimsession
+.config/aerospace/aerospace-displays/
 # Karabiner maintains its own local configuration backups.
 .config/karabiner/automatic_backups
 .config/karabiner/automatic_backups/**
@@ -12,6 +13,7 @@
 .config/lazygit/state.yml
 
 {{- if ne .chezmoi.os "darwin" }}
+Library/LaunchAgents/tech.wolff.aerospace-displays.plist
 Library/Sounds
 Library/Sounds/**
 .config/karabiner

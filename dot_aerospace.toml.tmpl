@@ -1,3 +1,9 @@
+{{- $current := "" -}}
+{{- $path := joinPath .chezmoi.homeDir ".aerospace.toml" -}}
+{{- if stat $path -}}
+{{- $current = include $path -}}
+{{- end -}}
+{{- $external := regexFind "(?m)^8 = [1-9][0-9]*$" $current | trimPrefix "8 = " | default "'main'" -}}
 # Config version for compatibility and deprecations
 config-version = 2
 
@@ -37,8 +43,8 @@ automatically-unhide-macos-hidden-apps = true
 5 = 'main'
 6 = 'main'
 7 = 'main'
-8 = ['^VG27A [(]1[)]$', 'secondary', 1, 'main']
-9 = ['^VG27A [(]1[)]$', 'secondary', 1, 'main']
+8 = {{ $external }}
+9 = {{ $external }}
 10 = ['^Built-in Retina Display$', 'main']
 
 [key-mapping]
@@ -49,7 +55,7 @@ preset = 'qwerty'
 inner.horizontal = 8
 inner.vertical =   8
 outer.left =       8
-outer.bottom =     [{ monitor.main = 8 }, 8] # Main display uses 55 when Ubersicht is visible
+outer.bottom =     [{ monitor.main = {{ if contains "outer.bottom =     [{ monitor.main = 55 }" $current }}55{{ else }}8{{ end }} }, 8] # Main display uses 55 when Ubersicht is visible
 outer.top =        0
 outer.right =      8
 
