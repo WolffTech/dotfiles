@@ -17,19 +17,5 @@
     "build": {
       "color": "#d20f39"
     }
-  },
-  "mcp": {
-    "servers": {
-      "gh_grep": {
-        "type": "remote",
-        "url": "https://mcp.grep.app",
-        "disabled": false
-      },
-      "microsoft-learn": {
-        "type": "remote",
-        "url": "https://learn.microsoft.com/api/mcp",
-        "disabled": false
-      }
-    }
   }
 }
