@@ -24,6 +24,14 @@ fi
 
 if [[ "$OSTYPE" == darwin* ]]; then
   () {
+    local dir
+    for dir in /opt/homebrew/sbin /opt/homebrew/bin; do
+      if [[ -d "$dir" ]] && (( ! ${path[(Ie)$dir]} )); then
+        path=("$dir" $path)
+      fi
+    done
+  }
+  () {
     local rex_bin="/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS"
     if [[ -x "$rex_bin/rex" ]]; then
       path=("${(@)path:#$rex_bin}" "$rex_bin")
