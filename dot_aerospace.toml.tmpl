@@ -11,7 +11,7 @@ config-version = 2
 persistent-workspaces = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'S']
 
 # Start AeroSpace at login
-start-at-login = true
+start-at-login = {{ not (index . "spaceman") }}
 
 # Normalizations. See: https://nikitabobko.github.io/AeroSpace/guide#normalization
 enable-normalization-flatten-containers = true

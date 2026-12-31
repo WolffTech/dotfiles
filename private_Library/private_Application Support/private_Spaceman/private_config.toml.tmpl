@@ -1,0 +1,53 @@
+version = 1
+
+[settings]
+layout = "dwindle"
+hud = true
+hud_style = "icons"
+hud_position = "top"
+menu_bar_icon = "compact"
+mouse_follows_focus = "window"
+trackpad_swipe = false
+pause_on_builtin_display = false
+per_display_workspaces = false
+
+[settings.gaps]
+inner = 8
+outer = 8
+top = 0
+
+[labs]
+scratchpad = true
+
+[shortcuts.bindings]
+"alt+shift+t" = "float"
+"alt+shift+m" = "resize shrink"
+"alt+shift+," = "resize grow"
+"alt+shift+[" = "move-workspace prev"
+"alt+shift+]" = "move-workspace next"
+
+{{- range $workspace := untilStep 1 11 1 }}
+
+[[workspaces]]
+workspace = {{ $workspace }}
+monitor = {{ if le $workspace 7 }}"main"{{ else if le $workspace 9 }}{{ $.spaceman.external | quote }}{{ else }}{{ $.spaceman.builtin | quote }}{{ end }}
+{{- end }}
+
+{{- $routes := dict
+    "1" (list "com.googlecode.iterm2" "com.mitchellh.ghostty" "com.superlogical.rex")
+    "2" (list "com.microsoft.VSCode" "com.apple.dt.Xcode" "com.jetbrains.intellij" "com.jetbrains.rider" "com.t3tools.t3code" "com.anysphere.sand")
+    "3" (list "app.zen-browser.zen" "company.thebrowser.Browser" "com.google.Chrome" "com.apple.Safari" "net.imput.helium" "com.ardia.browser")
+    "4" (list "com.parallels.desktop.console" "com.microsoft.rdc.macos" "com.citrix.receiver.nomas" "com.citrix.receiver.icaviewer.mac" "com.utmapp.UTM" "tech.wolff.Constellation")
+    "5" (list "com.apple.MobileSMS" "com.microsoft.teams2" "com.microsoft.Outlook" "com.apple.Mail" "com.hnc.Discord")
+    "6" (list "com.apple.Music" "com.apple.Home")
+-}}
+{{- range $workspace, $apps := $routes }}
+{{- range $apps }}
+
+[[rules]]
+bundle_id = {{ . | quote }}
+action = "route"
+workspace = {{ $workspace }}
+windows = "all"
+{{- end }}
+{{- end }}

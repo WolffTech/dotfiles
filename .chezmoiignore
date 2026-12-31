@@ -12,8 +12,16 @@
 # Lazygit rewrites its runtime state locally.
 .config/lazygit/state.yml
 
-{{- if ne .chezmoi.os "darwin" }}
+{{- if or (ne .chezmoi.os "darwin") (not (index . "spaceman")) }}
+Library/Application Support/Spaceman
+Library/Application Support/Spaceman/**
+{{- end }}
+
+{{- if or (ne .chezmoi.os "darwin") (index . "spaceman") }}
 Library/LaunchAgents/tech.wolff.aerospace-displays.plist
+{{- end }}
+
+{{- if ne .chezmoi.os "darwin" }}
 Library/Sounds
 Library/Sounds/**
 .config/karabiner
