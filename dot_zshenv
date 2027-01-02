@@ -10,6 +10,8 @@
 # ~/.zlogin
 #   Run for login shells.
 
+skip_global_compinit=1
+
 # SSH commands need Homebrew even when interactive shell setup is skipped.
 if [[ "$OSTYPE" == linux* ]]; then
   () {

@@ -74,7 +74,12 @@ set_poshcontext() {
 }
 
 # Load completions
-autoload -U compinit && compinit
+autoload -Uz compinit
+if [[ -d "$XDG_CACHE_HOME/zsh" ]] || mkdir -p -m 700 -- "$XDG_CACHE_HOME/zsh"; then
+	compinit -d "$XDG_CACHE_HOME/zsh/zcompdump"
+else
+	compinit -D
+fi
 
 # Completion styling
 zstyle ':completion:*:git-checkout:*' sort false
