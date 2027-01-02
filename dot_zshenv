@@ -63,6 +63,9 @@ export EDITOR="nvim"
 export VISUAL="$EDITOR"
 
 export T3CODE_TELEMETRY_ENABLED=false
+if [[ ! -x "$HOME/.local/bin/claude-work" ]]; then
+  export DO_NOT_TRACK=1
+fi
 
 # Opted-in machines also route gh in noninteractive agent shells.
 if [[ -r "$HOME/.gitconfig.local" && -d "$HOME/.local/bin" ]]; then
